@@ -305,6 +305,50 @@ Avalonia 11.3.23, tema Fluent escuro) roda no Mac e também compila no Windows.
   leu o preset ativo e os 256 presets e mostrou cadeia, knobs, lista e informações. Nenhuma edição
   ou gravação foi feita no teste.
 
+### 3.3 Lista de arquivos de `Editor/Source/UI` e versão Avalonia (2026-12-14)
+
+Comparação feita lendo `Editor/Source/UI` e `Editor.Avalonia`. "Funcionando" quer dizer que
+compila e já aparece no app do Mac; só a conexão, a leitura e o EQ foram testados com a pedaleira.
+
+| Arquivo (WPF) | Versão Avalonia | O que falta |
+|---|---|---|
+| `EditorWindow.cs` | sim | Botões que abrem janelas ainda não portadas; edição ao vivo e gravações sem teste no Mac |
+| `EditorWorkspace.cs` | sim | O botão Patch Setting abre só o aviso "em construção" |
+| `ModernWorkspace.cs` | sim | Load IR, Load SnapTone, Load NAM e Settings abrem o aviso "em construção" (Settings mostra só portas MIDI e EQ) |
+| `ChainControls.cs` | sim | Nada conhecido |
+| `ChainDragFeedback.cs` | sim | Arrastar usa captura do mouse (não o drag-and-drop do Windows); falta testar com o mouse no Mac |
+| `ParallelChainRibbon.cs` | sim | Nada conhecido |
+| `SceneToolbar.cs` | sim | Falta testar cenas com o Custom |
+| `WorkspaceControls.cs` | sim | Nada conhecido |
+| `Mx42Ui.cs` | sim | Os botões que abririam NAM e Drums não levam a janelas reais ainda |
+| `RotaryKnob.cs` | sim | Nada conhecido |
+| `EqGraph.cs` | sim | Só aparece em `EqPanel.cs` (botão Settings); falta testar gravação no Mac |
+| `EffectArtwork.cs` | sim | Nada conhecido |
+| `PresetRenameWindow.cs` | sim | Falta testar |
+| `SavePresetAsWindow.cs` | sim | Falta testar |
+| `CompactDialogs.cs` | sim | Nada conhecido |
+| `MidiPortsPanel.cs` | sim | Nada conhecido |
+| `ChainFxWindow.cs` | sim (arquivo compartilhado, sem interface) | Nada |
+| `CtrlAssignmentView.cs` | sim (arquivo compartilhado, sem interface) | Nada |
+| `UiDialogs.cs` + `WpfDialogService.cs` | trocados por `AvaloniaDialogService.cs` | Nada |
+| `SettingsWindow.cs` | **parcial**: abas Device profile, MIDI e Global EQ | As outras abas (ajustes gerais, footswitch, ritmos, idioma) |
+| `DeviceProfilePanel.cs` | **sim** (2026-12-14): aba "Device profile" no botão Settings | Compila; falta testar no Mac (ver abaixo) |
+| `SceneFootswitchSettings.cs` | **não** | Tudo (aba de Settings) |
+| `PatchSettingsWindow.cs` | **não** (aviso "em construção") | Tudo |
+| `DeviceWindow.cs` | **não** | Tudo |
+| `IrWindow.cs` | **não** (aviso "em construção") | Tudo |
+| `IrImportWindow.cs` | **não** | Tudo |
+| `SnapToneImportWindow.cs` | **não** (aviso "em construção") | Tudo |
+| `Mx42NamWindow.cs` | **não** (aviso "em construção") | Tudo; precisa do firmware Custom |
+| `DrumGridWindow.cs` | **não** | Tudo; precisa do firmware Custom |
+| `HelpWindow.cs` | **não** | Tudo (`AppPreferences` já foi movido e é compartilhado) |
+
+**Settings → Device profile no Mac: portado em 2026-12-14** (`Editor.Avalonia/Source/UI/DeviceProfilePanel.cs`,
+aba dentro do botão Settings, ao lado de MIDI e Global EQ). Mesmo comportamento do WPF: mostra
+"Stock" e "Custom", grava `DeviceProfile` nas preferências (Custom vira `MX42`), limpa
+`NeedsProfileSelection` e avisa "reinicie o editor para conectar". Não reconecta nem fala com a
+pedaleira; a troca só vale depois de reiniciar. Compila sem avisos; ainda não foi aberto no Mac.
+
 ### Etapa 3 — Interface com Avalonia
 
 **Objetivo:** refazer as janelas com [Avalonia](https://avaloniaui.net/), uma
@@ -406,18 +450,23 @@ O que será feito:
 
 ---
 
-## 4.1 Firmware da pedaleira de teste (Stock por enquanto)
+## 4.1 Firmware da pedaleira de teste (agora Custom)
 
-**Situação em 2026-12-13:** a pedaleira usada nos testes no Mac está com o firmware
-**Stock** (o oficial). O firmware **Custom (MX42)** ainda não foi instalado.
+**Atualização em 2026-12-14:** a pedaleira usada nos testes no Mac agora está com o
+firmware **Custom (MX42)**. **Daqui em diante, todos os testes no Mac usam o perfil
+Custom.** Os testes ainda não foram refeitos com o Custom: a leitura de 2026-12-13
+(seção 3.2) foi feita com Stock e precisa ser repetida.
 
-Com Stock, o `Mx42Integration` não encontra o firmware Custom e todas as funções
+**Situação em 2026-12-13 (histórico):** a pedaleira estava com o firmware **Stock**
+(o oficial) e o Custom ainda não estava instalado.
+
+Com Stock (como era no teste de 2026-12-13), o `Mx42Integration` não encontra o firmware Custom e todas as funções
 marcadas por `Supports(Mx42Capability…)` ficam desligadas. Isso é o comportamento
 esperado, não um defeito do porte. Funciona e já pode ser testado no Mac com Stock:
 conexão, leitura de identidade/estado, leitura dos 256 presets, preset atual, cadeia
 e knobs, edição ao vivo comum e Settings (EQ global).
 
-**Só poderão ser testadas no Mac depois de instalar o firmware Custom:**
+**Agora que o Custom está instalado, estas funções já podem ser testadas no Mac:**
 
 | Função (capacidade MX42) | O que é |
 |---|---|

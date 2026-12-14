@@ -19,6 +19,17 @@ public sealed partial class EditorWindow
     Button? nativeNamButton;
     Action<double>? applyInterfaceScale;
     static Border Card(Control child,int padding=12)=>new(){Child=child,Padding=new Thickness(padding),Background=PanelBrush,BorderBrush=Brush("#2C3744"),BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(9)};
+    // Settings tabs ported so far: Device profile, MIDI ports, Global EQ (other WPF tabs are still missing).
+    static Control SettingsTabs()
+    {
+        Control Tab(Control c)=>new ScrollViewer{Content=c,Padding=new Thickness(12),MaxHeight=420};
+        return new TabControl{TabStripPlacement=Dock.Left,ItemsSource=new[]
+        {
+            new TabItem{Header=UiText.T("Device profile"),Content=Tab(new DeviceProfilePanel())},
+            new TabItem{Header="MIDI",Content=Tab(new MidiPortsPanel())},
+            new TabItem{Header="Global EQ",Content=Tab(new EqPanel())}
+        }};
+    }
     Grid BuildModernShell()
     {
         InstallModernStyles();
@@ -30,7 +41,7 @@ public sealed partial class EditorWindow
         tools.Children.Add(Button("Load IR",()=>OpenDevicePanel(()=>new UnderConstructionWindow("Load IR"))));
         tools.Children.Add(Button("Load SnapTone",()=>OpenDevicePanel(()=>new UnderConstructionWindow("Load SnapTone"))));
         nativeNamButton=Button("Load NAM",()=>{OpenDevicePanel(()=>new UnderConstructionWindow("Load NAM"));});nativeNamButton.Content="Load NAM";nativeNamButton.IsVisible=catalog.IsMx42;tools.Children.Add(nativeNamButton);
-        tools.Children.Add(Button("Settings",()=>OpenDevicePanel(()=>new UnderConstructionWindow("Settings",new StackPanel{Spacing=18,Children={new MidiPortsPanel(),new EqPanel()}}))));
+        tools.Children.Add(Button("Settings",()=>OpenDevicePanel(()=>new UnderConstructionWindow("Settings",SettingsTabs()))));
         Grid.SetColumn(tools,2);header.Children.Add(tools);header.Children.Add(brand);
         sceneToolbar.Toggle.Classes.Add("chain-toggle");sceneToolbar.Toggle.FontSize=12;
         sceneToolbar.Execute=ExecuteToolbarScene;sceneToolbar.Failed=e=>{status.Text=e.Message;_=UiDialogs.Show(this,e.Message,"Scenes");};
