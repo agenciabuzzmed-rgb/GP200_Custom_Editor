@@ -89,13 +89,27 @@ public sealed partial class SettingsWindow:Window
         languagePanel.Children.Add(language);
         languagePanel.Children.Add(new TextBlock{Text=UiText.T("Idioma guardado. Reinicia la aplicación para aplicarlo."),Margin=new Thickness(0,12,0,0),TextWrapping=TextWrapping.Wrap});
         language.SelectionChanged+=(_,_)=>{if(language.SelectedIndex<0)return;var preferences=AppPreferences.Load();(preferences with{Language=language.SelectedIndex==0?"en":"es"}).Save();};
+        AddToolWindows(Tab("Help"));
         if(state==null)AddDrumGrid(Tab("Ritmos"));
+    }
+    // HelpWindow and DeviceWindow exist in the WPF source but no WPF button opens them. In the Mac
+    // port they open from this tab. "Read-only query" only sends read requests to the GP-200.
+    void AddToolWindows(StackPanel panel)
+    {
+        bool es=UiText.Language=="es";
+        Button Make(string text,Func<Window> create)
+        {
+            var button=new Button{Content=text,HorizontalAlignment=HorizontalAlignment.Left,Margin=new(0,10,0,0)};
+            button.Click+=async(_,_)=>{try{await create().ShowDialog(this);}catch(Exception ex){status.Text=ex.Message;}};
+            panel.Children.Add(button);return button;
+        }
+        Make(es?"Ayuda y preferencias":"Help and preferences",()=>new HelpWindow());
+        Make(es?"Consulta de lectura (solo lee)":"Read-only query (reads only)",()=>new DeviceWindow());
     }
     void AddDrumGrid(StackPanel panel)
     {
         var button=new Button{Content=UiText.Language=="es"?"Editor de patrones":"Pattern grid",HorizontalAlignment=HorizontalAlignment.Left,Margin=new(0,10,0,0)};
-        // DrumGridWindow is not ported yet: this opens the "under construction" notice, which sends nothing.
-        button.Click+=async(_,_)=>{try{await new UnderConstructionWindow(UiText.Language=="es"?"Editor de patrones":"Pattern grid").ShowDialog(this);}catch(Exception ex){status.Text=ex.Message;}};
+        button.Click+=async(_,_)=>{try{await new DrumGridWindow(state?.Drum(0)??0).ShowDialog(this);}catch(Exception ex){status.Text=ex.Message;}};
         panel.Children.Add(button);
     }
     void Heading(StackPanel panel,string title)=>panel.Children.Add(new TextBlock{Foreground=Brushes.WhiteSmoke,Text=UiText.T(title),FontSize=14,FontWeight=FontWeight.SemiBold,Margin=new(0,10,0,6)});

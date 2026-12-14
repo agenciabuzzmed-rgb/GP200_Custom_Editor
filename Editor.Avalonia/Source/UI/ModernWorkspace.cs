@@ -28,7 +28,7 @@ public sealed partial class EditorWindow
         tools.Children.Add(Button(UiText.T("Deshacer"),()=>History(false)));tools.Children.Add(Button(UiText.T("Rehacer"),()=>History(true)));
         // These panels are not ported yet (stage 3b): they open an "under construction" window.
         tools.Children.Add(Button("Load IR",()=>OpenDevicePanel(()=>new IrImportWindow(()=>DeviceMidi.ReadCatalogAsync(0x1009),async record=>{var response=await DeviceMidi.SendIrAsync(record);if(response.CleanupErrors.Count!=0)throw new IOException(UiText.T("El driver MIDI no se liberó correctamente."));}))));
-        tools.Children.Add(Button("Load SnapTone",()=>OpenDevicePanel(()=>new UnderConstructionWindow("Load SnapTone"))));
+        tools.Children.Add(Button("Load SnapTone",()=>OpenDevicePanel(()=>new SnapToneImportWindow())));
         nativeNamButton=Button("Load NAM",()=>{OpenDevicePanel(()=>new Mx42NamWindow());});nativeNamButton.Content="Load NAM";nativeNamButton.IsVisible=catalog.IsMx42;tools.Children.Add(nativeNamButton);
         tools.Children.Add(Button("Settings",()=>OpenDevicePanel(()=>new SettingsWindow())));
         Grid.SetColumn(tools,2);header.Children.Add(tools);header.Children.Add(brand);

@@ -314,13 +314,13 @@ compila e já aparece no app do Mac; só a conexão, a leitura e o EQ foram test
 |---|---|---|
 | `EditorWindow.cs` | sim | Botões que abrem janelas ainda não portadas; edição ao vivo e gravações sem teste no Mac |
 | `EditorWorkspace.cs` | sim | Nada conhecido (Patch Setting abre a janela real) |
-| `ModernWorkspace.cs` | sim | Só Load SnapTone abre o aviso "em construção" |
+| `ModernWorkspace.cs` | sim | Nada conhecido (Load SnapTone abre a janela real) |
 | `ChainControls.cs` | sim | Nada conhecido |
 | `ChainDragFeedback.cs` | sim | Arrastar usa captura do mouse (não o drag-and-drop do Windows); falta testar com o mouse no Mac |
 | `ParallelChainRibbon.cs` | sim | Nada conhecido |
 | `SceneToolbar.cs` | sim (3c: conferido, já estava portado) | Falta testar cenas com o Custom |
 | `WorkspaceControls.cs` | sim | Nada conhecido |
-| `Mx42Ui.cs` | sim | Os botões que abririam NAM e Drums não levam a janelas reais ainda |
+| `Mx42Ui.cs` | sim | Conferido na 3c: já portado; NAM e Drums abrem as janelas reais |
 | `RotaryKnob.cs` | sim | Nada conhecido |
 | `EqGraph.cs` | sim | Só aparece em `EqPanel.cs` (botão Settings); falta testar gravação no Mac |
 | `EffectArtwork.cs` | sim | Nada conhecido |
@@ -331,17 +331,17 @@ compila e já aparece no app do Mac; só a conexão, a leitura e o EQ foram test
 | `ChainFxWindow.cs` | sim (arquivo compartilhado, sem interface) | Nada |
 | `CtrlAssignmentView.cs` | sim (arquivo compartilhado, sem interface) | Nada |
 | `UiDialogs.cs` + `WpfDialogService.cs` | trocados por `AvaloniaDialogService.cs` | Nada |
-| `SettingsWindow.cs` | **sim** (2026-12-14, etapa 3c): todas as abas | Compila; falta testar no Mac. O botão "Pattern grid" ainda abre o aviso "em construção" |
+| `SettingsWindow.cs` | **sim** (2026-12-14, etapa 3c): todas as abas | Compila; falta testar no Mac. "Pattern grid" abre a janela real |
 | `DeviceProfilePanel.cs` | **sim** (2026-12-14): aba "Device profile" no botão Settings | Compila; falta testar no Mac (ver abaixo) |
 | `SceneFootswitchSettings.cs` | **sim** (2026-12-14, etapa 3c): aba Footswitch do Settings | Compila; falta testar (inclui "Reset template", que grava na pedaleira) |
 | `PatchSettingsWindow.cs` | **sim** (2026-12-14, etapa 3c) | Compila; falta testar no Mac (edição ao vivo grava na pedaleira) |
-| `DeviceWindow.cs` | **não** | Tudo |
+| `DeviceWindow.cs` | **sim** (2026-12-14, etapa 3c) | Compila; falta testar. Só envia leituras. Abre em Settings › aba Help |
 | `IrWindow.cs` | **sim** (2026-12-14, etapa 3c) | Compila; falta testar no Mac (importar/renomear/apagar IR grava na pedaleira) |
 | `IrImportWindow.cs` | **sim** (2026-12-14, etapa 3c) | Compila; falta testar; depende do `libr8brain-gp200.dylib` para reamostrar WAV |
-| `SnapToneImportWindow.cs` | **não** (aviso "em construção") | Tudo |
+| `SnapToneImportWindow.cs` | **sim** (2026-12-14, etapa 3c) | Compila; falta testar (Load grava na pedaleira; Convert only não); usa o `GP200ConversionWorker` do Mac |
 | `Mx42NamWindow.cs` | **sim** (2026-12-14, etapa 3c) | Compila; falta testar; precisa do firmware Custom (e o Load só liga com a proteção de recuperação do firmware R2) |
-| `DrumGridWindow.cs` | **não** | Tudo; precisa do firmware Custom |
-| `HelpWindow.cs` | **não** | Tudo (`AppPreferences` já foi movido e é compartilhado) |
+| `DrumGridWindow.cs` | **sim** (2026-12-14, etapa 3c) | Compila; falta testar; precisa do firmware Custom. Botão "Pattern grid" no Settings › Ritmos |
+| `HelpWindow.cs` | **sim** (2026-12-14, etapa 3c) | Compila; falta testar. Abre em Settings › aba Help |
 
 **Settings → Device profile no Mac: portado em 2026-12-14** (`Editor.Avalonia/Source/UI/DeviceProfilePanel.cs`,
 aba dentro do botão Settings, ao lado de MIDI e Global EQ). Mesmo comportamento do WPF: mostra
@@ -382,6 +382,22 @@ pedaleira; a troca só vale depois de reiniciar. Compila sem avisos; ainda não 
   No Windows nada mudou (`%LocalAppData%\GP200 Replica`). Se as preferências novas ainda não
   existirem, o app copia as da pasta antiga `GP200 Replica` dos testes anteriores (a antiga **não**
   é apagada nem alterada). Backups e Evidence antigos ficam lá; não foram movidos.
+
+**Etapa 3c, parte 2 (2026-12-14) — SnapTone, Drum grid, Help e Device.**
+
+- `SnapToneImportWindow`, `DrumGridWindow`, `HelpWindow` e `DeviceWindow` portados para
+  `Editor.Avalonia/Source/UI` (mesma lógica). `WorkspaceControls.cs` e `Mx42Ui.cs` já estavam
+  portados; foram só conferidos. `AppPaths.cs` já guardava tudo em
+  `~/Library/Application Support/GP200 Custom Editor` (feito antes); nada a mudar.
+- Arquivos: todos os seletores usam o `StorageProvider` (`FileDialogs.cs`); a pasta da biblioteca
+  SnapTone usa o seletor de pasta do Avalonia.
+- `DrumGridWindow`: a pergunta "Guardar banco" é exigida de forma síncrona pelo serviço
+  `DrumLive.WriteBank` (que segura o `OperationGate`; o serviço não foi mexido). No Avalonia o
+  diálogo aparece normal e um laço interno do Dispatcher espera a resposta. Fechar com padrões não
+  guardados e encurtar o padrão agora são `await` (depois do diálogo confere de novo se nada mudou).
+- `HelpWindow` e `DeviceWindow` não têm botão no WPF. No Mac abrem em Settings › aba **Help**.
+- Não portado: `SnapToneImportWindow.Preview` (captura de tela do WPF).
+- Compila sem avisos. Nenhum teste com a pedaleira ainda.
 
 ### Etapa 3 — Interface com Avalonia
 
