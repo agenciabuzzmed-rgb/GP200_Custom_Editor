@@ -13,6 +13,9 @@ GPL-3.0-only applies to the project's own code. It does not replace licenses in 
 | Ooura FFT4G | FFT source from SoXR | Permissive Ooura notice in fft4g.c and OOURA-NOTICE.txt |
 | SoXR FFT support headers | fft4g.h and math-wrap.h | LGPL-2.1; COPYING.LGPL included |
 | Melanchall.DryWetMIDI 8.0.3 | macOS MIDI (CoreMIDI) in the editor and Tools/MidiProbe; NuGet package, including its native Melanchall_DryWetMidi_Native64.dylib | MIT, Copyright (c) 2018 Maxim Dobroselsky; Editor/Data/DryWetMIDI-LICENSE.txt |
+| Avalonia 11.3.23 (Avalonia, Avalonia.Desktop, Avalonia.Themes.Fluent and their Avalonia.* dependencies) | Cross-platform UI of Editor.Avalonia (macOS port, stage 3); NuGet packages, not used by the WPF build | MIT, Copyright (c) The Avalonia Project; license in the NuGet packages |
+| SkiaSharp 2.88.9 and HarfBuzzSharp 8.3.1.1 (with native Skia and HarfBuzz) | Rendering and text shaping for Avalonia; NuGet packages | MIT (SkiaSharp, HarfBuzzSharp); Skia BSD-3-Clause; HarfBuzz "Old MIT"; licenses in the NuGet packages |
+| MicroCom.Runtime 0.11.0, Tmds.DBus.Protocol 0.21.3, Avalonia.Angle.Windows.Natives | Avalonia platform support (COM interop, Linux D-Bus, Windows ANGLE); NuGet packages | MIT (ANGLE: BSD-3-Clause); licenses in the NuGet packages |
 
 The worker uses the FFT source and two support headers; it does not link the entire SoXR library. The support headers do carry LGPL notices, which must not be omitted merely because the main FFT source is permissive. Complete used source, build definitions and notices are provided under Native; recipients can rebuild and replace the binaries. Eigen's relevant source is likewise included.
 

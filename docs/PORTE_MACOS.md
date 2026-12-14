@@ -245,6 +245,66 @@ Diferença conhecida: no Mac, o "enviado" da biblioteca quer dizer "entregue ao 
 não "saiu pelo cabo" como no WinMM. As pausas de 5 ms/1000 ms continuam valendo. Isso
 precisa ser observado nos testes de gravação, que ficam para depois.
 
+### 3.2 Como a etapa 3a ficou
+
+Decisão: manter as **duas interfaces por um tempo**. O projeto WPF (`Editor/`) continua sendo o
+build do Windows, sem mudança de comportamento. O projeto novo `Editor.Avalonia/` (net10.0,
+Avalonia 11.3.23, tema Fluent escuro) roda no Mac e também compila no Windows.
+
+- **Lógica compartilhada sem cópia:** `Editor.Avalonia/Gp200.Replica.Avalonia.csproj` inclui por
+  link (`Compile Include ... Link=`) todo `Model/`, `Services/`, `Transport/` e `Infrastructure/`
+  de `Editor/Source` (menos o `Program.cs` do WPF), além de `UI/ChainFxWindow.cs` e
+  `UI/CtrlAssignmentView.cs`, que não têm interface. Os arquivos de `Data/` e `Converter/` também
+  vêm por link.
+- **Arrumação no WPF (só mover, nenhuma linha de lógica mudou, conferido com `diff`):**
+  `LibraryEntry` saiu de `EditorWindow.cs` para `Model/LibraryEntry.cs`; `AppPreferences` saiu de
+  `HelpWindow.cs` para `Infrastructure/AppPreferences.cs`; `UiDialogs` saiu de `UiText.cs` para
+  `UI/UiDialogs.cs`; `CompactDialogs.cs` e `ParallelChainRibbon.cs` foram de `Services/` para `UI/`
+  (eram pedaços da janela principal). Assim `Model/Services/Transport/Infrastructure` não usam mais WPF.
+- **`IDialogService`** (`Infrastructure/IDialogService.cs`): diálogo de mensagem neutro
+  (OK / OK-Cancelar / Sim-Não / Sim-Não-Cancelar). Fechar sem escolher devolve a opção segura
+  (Cancelar ou Não), como o MessageBox do Windows. Implementações: `WpfDialogService`
+  (`Editor/Source/UI`) e `AvaloniaDialogService` (`Editor.Avalonia/Source/UI`).
+- **Portados para Avalonia** (`Editor.Avalonia/Source`): `Program.cs`, `EditorWindow.cs`,
+  `EditorWorkspace.cs`, `ModernWorkspace.cs`, `MidiPortsPanel.cs` e as partes da janela principal
+  que ficam em outros arquivos (`ChainControls`, `WorkspaceControls`, `Mx42Ui`, `SceneToolbar`,
+  `ChainDragFeedback`, `ParallelChainRibbon`, `PresetRenameWindow`, `SavePresetAsWindow`,
+  `RotaryKnob`, `EffectArtwork`, `CompactDialogs`). A lógica é a mesma, linha a linha.
+- **Diferenças inevitáveis:**
+  - No Avalonia os diálogos não bloqueiam; o código espera a resposta (`await`). Onde a operação
+    continua depois do diálogo, ela confere de novo se outra operação começou (`liveBusy` etc.)
+    e, no Importar, só libera a trava se foi ela que a pegou.
+  - Fechar a janela com alterações: cancela, pergunta e fecha de novo se a resposta for Sim.
+  - Arrastar blocos/SEND/RETURN/Split da cadeia: no WPF é o drag-and-drop do Windows; no Avalonia
+    é captura do mouse dentro da janela. O documento só é editado uma vez, ao soltar, como antes.
+  - Abrir/Salvar arquivo usam o `StorageProvider` do Avalonia (`UI/FileDialogs.cs`).
+  - Tamanho da tela (`SystemParameters.WorkArea`) vem de `Screens`; fonte do sistema no lugar de
+    "Segoe UI"; zoom da interface com `LayoutTransformControl`.
+  - O painel de efeito era um `TabControl` com uma única aba escondida; virou um `ContentControl`.
+  - Os construtores `General/Expressions/Controls/Comparison/Info` do WPF não eram usados e não
+    foram portados.
+- **Ainda "em construção"** (abrem uma janela de aviso que não fala com a pedaleira): Load IR,
+  Load SnapTone, Load NAM, Settings (já mostra o painel de portas MIDI portado) e Patch Setting.
+- **Etapa 3b — RotaryKnob (2026-12-13):** `Editor.Avalonia/Source/UI/RotaryKnob.cs` tem o mesmo
+  desenho, a mesma faixa de valores e a mesma conta de arrastar do WPF (vertical + 25% do
+  horizontal), roda do mouse e teclado. Novidade: propriedade `DefaultValue`; com ela definida,
+  o duplo clique volta ao padrão. Na janela principal o duplo clique no cartão do parâmetro já
+  restaurava o padrão do catálogo (`Catalog.DefaultValue`) e continua mandando, então o
+  comportamento não mudou. O knob já aparece nos painéis de efeito da janela principal.
+- **Etapa 3b — EqGraph (2026-12-13):** `Editor.Avalonia/Source/UI/EqGraph.cs` tem o mesmo desenho
+  (grade 20 Hz–20 kHz, ±20 dB, curva, 6 pontos LC/1–4/HC), a mesma faixa e a mesma regra de
+  arrastar do WPF (envia só ao soltar; clique sem mover desfaz). O original **não tem duplo clique**
+  nem valor padrão, então não foi inventado um. Ele só existe na aba "Global EQ" da janela Settings,
+  que ainda não foi portada; por isso entrou no botão **Settings** via `EqPanel.cs` (botão "Leer
+  GP-200" + gráfico). A gravação usa o mesmo `DeviceSettings.ApplyAsync` do WPF (lê antes, grava,
+  lê depois e confere; sem repetição automática). Ainda sem teste de gravação no Mac.
+- **Como abrir no Mac:** `./scripts/run-avalonia.sh` (restaura do nuget.org, compila em
+  `artifacts/avalonia/` e abre). O Avalonia inclui no build um pacote de telemetria
+  (`Avalonia.BuildServices`); o script desliga com `AVALONIA_TELEMETRY_OPTOUT=1`.
+- **Teste em 2026-12-13 (Mac, pedaleira ligada, firmware **Stock**):** o app abriu, conectou sozinho,
+  leu o preset ativo e os 256 presets e mostrou cadeia, knobs, lista e informações. Nenhuma edição
+  ou gravação foi feita no teste.
+
 ### Etapa 3 — Interface com Avalonia
 
 **Objetivo:** refazer as janelas com [Avalonia](https://avaloniaui.net/), uma
@@ -346,11 +406,42 @@ O que será feito:
 
 ---
 
+## 4.1 Firmware da pedaleira de teste (Stock por enquanto)
+
+**Situação em 2026-12-13:** a pedaleira usada nos testes no Mac está com o firmware
+**Stock** (o oficial). O firmware **Custom (MX42)** ainda não foi instalado.
+
+Com Stock, o `Mx42Integration` não encontra o firmware Custom e todas as funções
+marcadas por `Supports(Mx42Capability…)` ficam desligadas. Isso é o comportamento
+esperado, não um defeito do porte. Funciona e já pode ser testado no Mac com Stock:
+conexão, leitura de identidade/estado, leitura dos 256 presets, preset atual, cadeia
+e knobs, edição ao vivo comum e Settings (EQ global).
+
+**Só poderão ser testadas no Mac depois de instalar o firmware Custom:**
+
+| Função (capacidade MX42) | O que é |
+|---|---|
+| Detecção do Custom (`Mx42Integration`, `DeviceSession`) | reconhecer o firmware, ler capacidades e tamanho de bloco |
+| `SceneSnapshot`, `SceneRestore`, `SceneBase` | capturar, recuperar e gravar cenas |
+| `NamUpload`, `NamNames`, `NamRecovery` | enviar modelos NAM, listar nomes, recuperar (janela NAM) |
+| `Chain`, `BranchPan`, `CoherentActive` | cadeia paralela e pan dos ramos no modo Custom |
+| `PresetAdmission` e `Mx42PresetTransactions` | gravação de presets na biblioteca |
+| `CabMap` | mapa de cabines/IR |
+| `DrumBank`, `DrumLive` | bateria (Drums) |
+| `UniversalSlotSix`, `SlotElevenParameter12` | slots e parâmetros extras do Custom |
+| SnapTone / conversão de IR no fluxo Custom | depende dos recursos acima e do conversor nativo (etapa 1) |
+
+Quando o Custom estiver instalado: repetir primeiro a leitura (só leitura), depois
+edição ao vivo e por último gravações, **sempre com backup**, e atualizar esta seção
+e a tabela da seção 5.
+
+---
+
 ## 5. Status das etapas
 
 | # | Etapa | Status |
 |---|---|---|
 | 1 | Nativo com clang (`GP200ConversionWorker` + `libr8brain-gp200.dylib` para osx-arm64) | concluída: compila e gera os 2 arquivos arm64 (`scripts/build-native-macos.sh`). Falta testar uma conversão real e confirmar que o `.csproj` copia os arquivos (só compila no Mac após a etapa 3) |
 | 2 | MIDI com DryWetMIDI (substituir WinMM em `ReadOnlyMidi.cs`) | código pronto (ver 3.1). Autoteste no Mac passou (SysEx de até 16 KB idênticos byte a byte por porta virtual CoreMIDI). A pedaleira aparece no Mac como `GP-200` e a regra de nome a reconhece. Leitura real com a pedaleira no Mac passou em 2026-12-13 (identidade, estado e preset atual montados sem erro, 6 a 12 ms por resposta). Falta: testar de novo no Windows com o aparelho; edição ao vivo e gravações só depois (etapa 3 e com backup) |
-| 3 | Interface com Avalonia (substituir WPF e `Microsoft.Win32`) | pendente |
+| 3 | Interface com Avalonia (substituir WPF e `Microsoft.Win32`) | 3a concluída (ver 3.2): projeto `Editor.Avalonia` compila sem avisos no Mac, abre, conecta e lê a pedaleira. WPF continua compilando igual. Falta (3b): portar as outras janelas (IR, SnapTone, NAM, Settings, Patch Setting, Help, Drums…), testar edição ao vivo e gravações no Mac (com backup), conferir o visual com o Windows |
 | 4 | Empacotar o `.app` (osx-arm64, assinatura, build e CI para Mac) | pendente |

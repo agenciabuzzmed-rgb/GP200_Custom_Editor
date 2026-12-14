@@ -11,6 +11,7 @@ public static class Program
             var unknown=args.FirstOrDefault(a=>a.StartsWith("--",StringComparison.Ordinal)&&a is not ("--english" or "--spanish"));
             if(unknown!=null){Console.Error.WriteLine("Unsupported command-line option.");return 2;}
             UiText.Language = args.Contains("--spanish") ? "es" : args.Contains("--english") ? "en" : AppPreferences.Load().Language;
+            DialogService.Current = new WpfDialogService();
             var app = new Application();
             app.Run(new EditorWindow(args.Where(p => p.EndsWith(".prst", StringComparison.OrdinalIgnoreCase)).ToArray(), !AppPreferences.ProfileSelectionRequired));
             return 0;

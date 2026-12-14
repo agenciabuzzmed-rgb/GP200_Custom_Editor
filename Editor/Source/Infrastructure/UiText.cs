@@ -1,5 +1,4 @@
 using System.Text.RegularExpressions;
-using System.Windows;
 namespace Gp200.Replica;
 public static class UiText
 {
@@ -218,9 +217,4 @@ GP-200 · Slots SnapTone existentes|GP-200 · Existing SnapTone slots
 GP200 · Ajustes, EQ, footswitch y ritmos|GP200 · Settings, EQ, footswitch and drums
 Omni recibe en todos los canales. DIN Only, USB Only y External usan reloj externo; en esos modos TAP Tempo no controla el tempo. Clock Out habilita la salida de reloj del equipo.|Omni receives on all channels. DIN Only, USB Only and External use external clock; TAP Tempo does not control tempo in those modes. Clock Out enables the device clock output.
 """;
-}
-public static class UiDialogs
-{
-    public static MessageBoxResult Show(string text,string caption,MessageBoxButton buttons=MessageBoxButton.OK,MessageBoxImage icon=MessageBoxImage.None)=>MessageBox.Show(UiText.T(text),UiText.T(caption),buttons,icon);
-    public static MessageBoxResult Show(Window owner,string text,string caption,MessageBoxButton buttons=MessageBoxButton.OK,MessageBoxImage icon=MessageBoxImage.None)=>MessageBox.Show(owner,UiText.T(text),UiText.T(caption),buttons,icon);
 }

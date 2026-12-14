@@ -1,0 +1,72 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Cross-platform (macOS arm64 + Windows) editor UI built with Avalonia.
+       The WPF project in ../Editor stays the Windows build until this one is complete.
+       Model, Services, Transport and Infrastructure are linked from ../Editor/Source
+       (one copy of the logic); only the UI lives here. See docs/PORTE_MACOS.md. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <StartupObject>Gp200.Replica.Program</StartupObject>
+    <AssemblyName>GP200 Replica</AssemblyName>
+    <Authors>Goaltoday</Authors>
+    <Copyright>Copyright (C) 2026 Goaltoday</Copyright>
+    <PackageLicenseExpression>GPL-3.0-only</PackageLicenseExpression>
+    <InformationalVersion>R2.Stock-Custom.CleanMenus.20261030-avalonia</InformationalVersion>
+    <RootNamespace>Gp200.Replica</RootNamespace>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <SatelliteResourceLanguages>es</SatelliteResourceLanguages>
+    <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Avalonia UI (this project only). -->
+    <Compile Include="Source/**/*.cs" />
+    <!-- Shared logic, linked from the WPF project. Program.cs there is the WPF entry point. -->
+    <Compile Include="../Editor/Source/Model/**/*.cs" Link="Shared/Model/%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="../Editor/Source/Services/**/*.cs" Link="Shared/Services/%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="../Editor/Source/Transport/**/*.cs" Link="Shared/Transport/%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="../Editor/Source/Infrastructure/**/*.cs" Exclude="../Editor/Source/Infrastructure/Program.cs" Link="Shared/Infrastructure/%(RecursiveDir)%(Filename)%(Extension)" />
+    <!-- UI-free helpers that live in Editor/Source/UI. -->
+    <Compile Include="../Editor/Source/UI/ChainFxWindow.cs;../Editor/Source/UI/CtrlAssignmentView.cs" Link="Shared/UI/%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="../LICENSE" Link="LICENSE" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../COPYRIGHT" Link="COPYRIGHT" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../README.md" Link="README.md" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../THIRD_PARTY_NOTICES.md" Link="THIRD_PARTY_NOTICES.md" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../Editor/Data/nam-a2-lite-config.json" Link="Data/nam-a2-lite-config.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../Editor/Data/factory.gpdrums" Link="Data/factory.gpdrums" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../Editor/Converter/**/*" Link="Converter/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../Editor/Data/OfficialImages/**/*" Link="Data/OfficialImages/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../Editor/Data/ui-es-extra.json" Link="Data/ui-es-extra.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../Editor/Data/ui-en-extra.json" Link="Data/ui-en-extra.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../Editor/Data/mx42-catalog.json" Link="Data/mx42-catalog.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../Editor/Data/algorithms.json" Link="Data/algorithms.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../Editor/Data/midi-control-list.json" Link="Data/midi-control-list.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../Editor/Data/r8brain-LICENSE.txt" Link="Data/r8brain-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../Editor/Data/DryWetMIDI-LICENSE.txt" Link="Data/DryWetMIDI-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../Editor/Data/clear-default-gp200-1.8.2.prst" Link="Data/clear-default-gp200-1.8.2.prst" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <!-- Native IR resampler: Windows DLL or macOS dylib (built by scripts/build-native-macos.sh). -->
+  <ItemGroup Condition="$(RuntimeIdentifier.StartsWith('win')) Or ('$(RuntimeIdentifier)'=='' And $([MSBuild]::IsOSPlatform('Windows')))">
+    <Content Include="../Editor/Data/r8brain-gp200.dll" Link="Data/r8brain-gp200.dll" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup Condition="$(RuntimeIdentifier.StartsWith('osx')) Or ('$(RuntimeIdentifier)'=='' And $([MSBuild]::IsOSPlatform('OSX')))">
+    <Content Include="../Editor/Data/libr8brain-gp200.dylib" Link="Data/libr8brain-gp200.dylib" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="11.3.23" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.3.23" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.23" />
+    <!-- Same MIDI package and version as the WPF project. MIT license. -->
+    <PackageReference Include="Melanchall.DryWetMidi" Version="8.0.3" />
+  </ItemGroup>
+  <!-- Same rule as the WPF project: DryWetMIDI's Windows DLLs are never loaded (WinMM is used directly). -->
+  <Target Name="DropUnusedDryWetMidiNative" BeforeTargets="AssignTargetPaths">
+    <ItemGroup>
+      <None Remove="@(None)" Condition="'%(Filename)%(Extension)'=='Melanchall_DryWetMidi_Native32.dll' Or '%(Filename)%(Extension)'=='Melanchall_DryWetMidi_Native64.dll'" />
+      <None Remove="@(None)" Condition="'%(Filename)%(Extension)'=='Melanchall_DryWetMidi_Native64.dylib' And $(RuntimeIdentifier.StartsWith('win'))" />
+    </ItemGroup>
+  </Target>
+</Project>
