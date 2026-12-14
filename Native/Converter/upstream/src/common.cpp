@@ -1,6 +1,10 @@
 #include "common.hpp"
 
+#ifdef _WIN32
 #include <windows.h>
+#elif defined(__APPLE__)
+#include <mach-o/dyld.h>
+#endif
 
 #include <algorithm>
 #include <array>
@@ -15,6 +19,7 @@
 
 namespace ntc {
 
+#ifdef _WIN32
 std::string toUtf8(const std::wstring& value) {
     if (value.empty()) {
         return {};
@@ -47,6 +52,38 @@ std::string pathToUtf8(const fs::path& path) {
     return toUtf8(path.wstring());
 }
 
+#else
+std::string toUtf8(const std::wstring& value) {
+    std::string out;
+    for (const wchar_t wc : value) {
+        std::uint32_t c = static_cast<std::uint32_t>(wc);
+        if (c < 0x80) { out.push_back(static_cast<char>(c)); }
+        else if (c < 0x800) { out.push_back(static_cast<char>(0xC0 | (c >> 6))); out.push_back(static_cast<char>(0x80 | (c & 0x3F))); }
+        else if (c < 0x10000) { out.push_back(static_cast<char>(0xE0 | (c >> 12))); out.push_back(static_cast<char>(0x80 | ((c >> 6) & 0x3F))); out.push_back(static_cast<char>(0x80 | (c & 0x3F))); }
+        else { out.push_back(static_cast<char>(0xF0 | (c >> 18))); out.push_back(static_cast<char>(0x80 | ((c >> 12) & 0x3F))); out.push_back(static_cast<char>(0x80 | ((c >> 6) & 0x3F))); out.push_back(static_cast<char>(0x80 | (c & 0x3F))); }
+    }
+    return out;
+}
+
+std::wstring fromUtf8(const std::string& value) {
+    std::wstring out;
+    for (std::size_t i = 0; i < value.size();) {
+        const unsigned char b = static_cast<unsigned char>(value[i]);
+        std::uint32_t c = b; std::size_t n = 0;
+        if (b >= 0xF0) { c = b & 0x07; n = 3; } else if (b >= 0xE0) { c = b & 0x0F; n = 2; } else if (b >= 0xC0) { c = b & 0x1F; n = 1; }
+        ++i;
+        for (; n > 0 && i < value.size(); --n, ++i) { c = (c << 6) | (static_cast<unsigned char>(value[i]) & 0x3F); }
+        out.push_back(static_cast<wchar_t>(c));
+    }
+    return out;
+}
+
+std::string pathToUtf8(const fs::path& path) {
+    return path.string();
+}
+
+#endif
+
 std::wstring quoteWindowsArg(const std::wstring& arg) {
     if (arg.empty()) {
         return L"\"\"";
@@ -77,6 +114,7 @@ std::wstring quoteWindowsArg(const std::wstring& arg) {
     return result;
 }
 
+#ifdef _WIN32
 fs::path executablePath() {
     std::wstring buffer(32768, L'\0');
     const DWORD len = GetModuleFileNameW(nullptr, buffer.data(), static_cast<DWORD>(buffer.size()));
@@ -101,6 +139,25 @@ std::string win32ErrorMessage(const std::uint32_t code) {
     }
     return toUtf8(message);
 }
+
+#else
+fs::path executablePath() {
+#ifdef __APPLE__
+    char buffer[4096]; std::uint32_t size = sizeof(buffer);
+    if (_NSGetExecutablePath(buffer, &size) != 0) { return {}; }
+    return fs::path(buffer);
+#else
+    std::error_code ec;
+    const fs::path self = fs::read_symlink("/proc/self/exe", ec);
+    return ec ? fs::path() : self;
+#endif
+}
+
+std::string win32ErrorMessage(const std::uint32_t code) {
+    return "Error " + std::to_string(code);
+}
+
+#endif
 
 std::string hex32(const std::uint32_t value) {
     std::ostringstream os;

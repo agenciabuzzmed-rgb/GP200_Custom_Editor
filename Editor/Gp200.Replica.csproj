@@ -38,5 +38,9 @@
     <Content Include="Data\r8brain-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Data\clear-default-gp200-1.8.2.prst" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <ItemGroup Condition="$(RuntimeIdentifier.StartsWith('osx'))">
+    <Content Include="Converter\GP200ConversionWorker" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Data\libr8brain-gp200.dylib" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>
 

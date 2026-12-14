@@ -326,7 +326,7 @@ O que será feito:
 
 | # | Etapa | Status |
 |---|---|---|
-| 1 | Nativo com clang (`GP200ConversionWorker` + `libr8brain-gp200.dylib` para osx-arm64) | pendente |
+| 1 | Nativo com clang (`GP200ConversionWorker` + `libr8brain-gp200.dylib` para osx-arm64) | concluída: compila e gera os 2 arquivos arm64 (`scripts/build-native-macos.sh`). Falta testar uma conversão real e confirmar que o `.csproj` copia os arquivos (só compila no Mac após a etapa 3) |
 | 2 | MIDI com DryWetMIDI (substituir WinMM em `ReadOnlyMidi.cs`) | pendente |
 | 3 | Interface com Avalonia (substituir WPF e `Microsoft.Win32`) | pendente |
 | 4 | Empacotar o `.app` (osx-arm64, assinatura, build e CI para Mac) | pendente |

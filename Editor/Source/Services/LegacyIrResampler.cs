@@ -10,7 +10,8 @@ public static class LegacyIrResampler
     delegate int Resample([In]float[] source,int count,int rate,[Out]float[] output,int outputCount);
     static readonly Lazy<Resample> Function=new(()=>
     {
-        string library=Path.Combine(AppContext.BaseDirectory,"Data","r8brain-gp200.dll");
+        string libraryName=OperatingSystem.IsMacOS()?"libr8brain-gp200.dylib":"r8brain-gp200.dll";
+        string library=Path.Combine(AppContext.BaseDirectory,"Data",libraryName);
         if(!File.Exists(library))throw new NotSupportedException(UiText.T("Falta el componente de remuestreo r8brain-gp200.dll. Usa el paquete completo del editor."));
         var handle=NativeLibrary.Load(library);return Marshal.GetDelegateForFunctionPointer<Resample>(NativeLibrary.GetExport(handle,"gp200_resample24"));
     });

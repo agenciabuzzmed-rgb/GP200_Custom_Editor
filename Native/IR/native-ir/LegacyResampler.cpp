@@ -4,7 +4,13 @@
 #include <algorithm>
 #include <cmath>
 
-extern "C" __declspec(dllexport) int __cdecl gp200_resample24(
+#if defined(_WIN32)
+#define GP200_EXPORT __declspec(dllexport) __cdecl
+#else
+#define GP200_EXPORT __attribute__((visibility("default")))
+#endif
+
+extern "C" GP200_EXPORT int gp200_resample24(
     const float* source,int count,int sourceRate,float* output,int outputCount)
 {
     if(!source||!output||count<1||sourceRate<1000||sourceRate>768000||outputCount<0||outputCount>1024)return -1;
