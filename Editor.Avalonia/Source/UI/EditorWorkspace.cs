@@ -245,8 +245,24 @@ public sealed partial class EditorWindow
     async void OpenPatchSettings()
     {
         if(current==null)return;
-        // PatchSettingsWindow is not ported yet (stage 3b). Nothing is sent to the GP-200.
-        await new UnderConstructionWindow("Patch Setting").ShowDialog(this);
+        var entry=current;
+        var session=live;
+        var window=new PatchSettingsWindow(()=>desiredLive??entry.Document,action=>{if(current==entry)Edit(action);},catalog,()=>liveBusy||livePump,
+            ()=>live==session?session?.ExpressionState:null,
+            async Task<ExpressionOperatingState?> ()=>live==session&&session!=null?await session.RefreshExpressionStateAsync():null,
+            ()=>status.Text??""){CanConfigureChainFx=()=>current==entry&&(entry.DeviceSlot==null||session!=null&&live==session&&entry==liveEntry),
+            BasicChainAvailable=(entry.DeviceSlot==null&&entry!=liveEntry)||
+                (session!=null&&entry==liveEntry&&Mx42ChainUsb.Available),
+            // MXE1 v1 has no firmware build ID or CHAIN+FX capability. Only interpret
+            // an existing tag as file format evidence for an offline document.
+            LocalChainFx=entry.DeviceSlot==null&&entry!=liveEntry&&ChainFx.Mode(entry.DisplayLoopWord)!=0};
+        await window.ShowDialog(this);
+        if(window.RequestedLoopMode is uint mode&&window.LocalChainFx&&current==entry){
+            Edit(p=>{
+                uint word=p.RoutingWord(1);
+                p.SetRoutingWord(1,mode==0?0:mode|(ChainFx.Mode(word)==0?0x2020u:word&65535));
+            });
+        }
         Render();
     }
     async Task OpenPatchAfterSettings(){if(live==null&&ReadOnlyMidi.IsDeviceAvailable())await ToggleLive(true);if(current!=null)OpenPatchSettings();}

@@ -139,7 +139,7 @@ public sealed partial class EditorWindow:Window
     async Task ShowDevicePanel(Func<Window> create)
     {
         bool patchRequested=false;
-        try{var window=create();await window.ShowDialog(this);}
+        try{var window=create();if(window is SettingsWindow settings)settings.PatchSettingsRequested+=()=>patchRequested=true;await window.ShowDialog(this);}
         catch(Exception error){status.Text=error.Message;}
         finally{devicePanelOpen=false;}
         Render();

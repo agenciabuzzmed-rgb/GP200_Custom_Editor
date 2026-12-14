@@ -313,33 +313,33 @@ compila e já aparece no app do Mac; só a conexão, a leitura e o EQ foram test
 | Arquivo (WPF) | Versão Avalonia | O que falta |
 |---|---|---|
 | `EditorWindow.cs` | sim | Botões que abrem janelas ainda não portadas; edição ao vivo e gravações sem teste no Mac |
-| `EditorWorkspace.cs` | sim | O botão Patch Setting abre só o aviso "em construção" |
-| `ModernWorkspace.cs` | sim | Load IR, Load SnapTone, Load NAM e Settings abrem o aviso "em construção" (Settings mostra só portas MIDI e EQ) |
+| `EditorWorkspace.cs` | sim | Nada conhecido (Patch Setting abre a janela real) |
+| `ModernWorkspace.cs` | sim | Só Load SnapTone abre o aviso "em construção" |
 | `ChainControls.cs` | sim | Nada conhecido |
 | `ChainDragFeedback.cs` | sim | Arrastar usa captura do mouse (não o drag-and-drop do Windows); falta testar com o mouse no Mac |
 | `ParallelChainRibbon.cs` | sim | Nada conhecido |
-| `SceneToolbar.cs` | sim | Falta testar cenas com o Custom |
+| `SceneToolbar.cs` | sim (3c: conferido, já estava portado) | Falta testar cenas com o Custom |
 | `WorkspaceControls.cs` | sim | Nada conhecido |
 | `Mx42Ui.cs` | sim | Os botões que abririam NAM e Drums não levam a janelas reais ainda |
 | `RotaryKnob.cs` | sim | Nada conhecido |
 | `EqGraph.cs` | sim | Só aparece em `EqPanel.cs` (botão Settings); falta testar gravação no Mac |
 | `EffectArtwork.cs` | sim | Nada conhecido |
-| `PresetRenameWindow.cs` | sim | Falta testar |
-| `SavePresetAsWindow.cs` | sim | Falta testar |
+| `PresetRenameWindow.cs` | sim (3c: conferido, já portado) | Falta testar |
+| `SavePresetAsWindow.cs` | sim (3c: conferido, já portado) | Falta testar |
 | `CompactDialogs.cs` | sim | Nada conhecido |
 | `MidiPortsPanel.cs` | sim | Nada conhecido |
 | `ChainFxWindow.cs` | sim (arquivo compartilhado, sem interface) | Nada |
 | `CtrlAssignmentView.cs` | sim (arquivo compartilhado, sem interface) | Nada |
 | `UiDialogs.cs` + `WpfDialogService.cs` | trocados por `AvaloniaDialogService.cs` | Nada |
-| `SettingsWindow.cs` | **parcial**: abas Device profile, MIDI e Global EQ | As outras abas (ajustes gerais, footswitch, ritmos, idioma) |
+| `SettingsWindow.cs` | **sim** (2026-12-14, etapa 3c): todas as abas | Compila; falta testar no Mac. O botão "Pattern grid" ainda abre o aviso "em construção" |
 | `DeviceProfilePanel.cs` | **sim** (2026-12-14): aba "Device profile" no botão Settings | Compila; falta testar no Mac (ver abaixo) |
-| `SceneFootswitchSettings.cs` | **não** | Tudo (aba de Settings) |
-| `PatchSettingsWindow.cs` | **não** (aviso "em construção") | Tudo |
+| `SceneFootswitchSettings.cs` | **sim** (2026-12-14, etapa 3c): aba Footswitch do Settings | Compila; falta testar (inclui "Reset template", que grava na pedaleira) |
+| `PatchSettingsWindow.cs` | **sim** (2026-12-14, etapa 3c) | Compila; falta testar no Mac (edição ao vivo grava na pedaleira) |
 | `DeviceWindow.cs` | **não** | Tudo |
-| `IrWindow.cs` | **não** (aviso "em construção") | Tudo |
-| `IrImportWindow.cs` | **não** | Tudo |
+| `IrWindow.cs` | **sim** (2026-12-14, etapa 3c) | Compila; falta testar no Mac (importar/renomear/apagar IR grava na pedaleira) |
+| `IrImportWindow.cs` | **sim** (2026-12-14, etapa 3c) | Compila; falta testar; depende do `libr8brain-gp200.dylib` para reamostrar WAV |
 | `SnapToneImportWindow.cs` | **não** (aviso "em construção") | Tudo |
-| `Mx42NamWindow.cs` | **não** (aviso "em construção") | Tudo; precisa do firmware Custom |
+| `Mx42NamWindow.cs` | **sim** (2026-12-14, etapa 3c) | Compila; falta testar; precisa do firmware Custom (e o Load só liga com a proteção de recuperação do firmware R2) |
 | `DrumGridWindow.cs` | **não** | Tudo; precisa do firmware Custom |
 | `HelpWindow.cs` | **não** | Tudo (`AppPreferences` já foi movido e é compartilhado) |
 
@@ -348,6 +348,40 @@ aba dentro do botão Settings, ao lado de MIDI e Global EQ). Mesmo comportamento
 "Stock" e "Custom", grava `DeviceProfile` nas preferências (Custom vira `MX42`), limpa
 `NeedsProfileSelection` e avisa "reinicie o editor para conectar". Não reconecta nem fala com a
 pedaleira; a troca só vale depois de reiniciar. Compila sem avisos; ainda não foi aberto no Mac.
+
+**Etapa 3c (2026-12-14) — Settings completo e pastas do Mac.**
+
+- `SettingsWindow.cs` e `SceneFootswitchSettings.cs` portados para `Editor.Avalonia/Source/UI`
+  (mesma lógica, mesmas abas: General, Footswitch, EXP / Footswitch, Global EQ, MIDI, Release
+  Notes, Ritmos, Lista MIDI, Device profile, MIDI ports, Language). As gravações continuam usando
+  `DeviceSettings.ApplyAsync` (lê, grava, lê de volta e confere; sem repetição automática) e a
+  janela continua bloqueando o fechamento enquanto há leitura/gravação em andamento.
+  Diferenças: a tabela da "Lista MIDI" é uma grade simples (o `DataGrid` não vem no Avalonia base);
+  o diálogo "Reset template" é assíncrono; o botão "Pattern grid" abre o aviso "em construção".
+  O botão "Setting › EXP del preset" fecha o Settings e abre o Patch Setting.
+- `PatchSettingsWindow.cs` portado (abas CTRL, EXP, Quick Access e FX Loop; mesma lógica). Toda
+  alteração passa pelo mesmo `Edit` da janela principal, então a verificação da edição ao vivo e
+  o `OperationGate` seguem iguais. Diferenças: o menu de destino é um `ContextMenu` do Avalonia
+  aberto no botão; o relógio de 1 s é o `DispatcherTimer` do Avalonia; a janela agora é aguardada
+  com `await ShowDialog`. O botão Patch Setting da janela principal e o botão "Setting › EXP del
+  preset" do Settings abrem a janela real. A função de captura `PreviewPages` (só para screenshots
+  do WPF) não foi portada.
+- `SavePresetAsWindow.cs` e `PresetRenameWindow.cs` já estavam portados na 3a; foram só conferidos.
+- `IrWindow.cs`, `IrImportWindow.cs` e `Mx42NamWindow.cs` portados (mesma lógica). Escolher o WAV
+  (IR) e o `.nam` usa o `StorageProvider` via `FileDialogs`. Envio, confirmação por releitura do
+  catálogo, backup e cópia de recuperação do NAM continuam nos serviços compartilhados
+  (`IrService`, `Mx42NamService`), sem mudança. Confirmações viraram `await` (Substituir/Eliminar
+  IR, Load/Rename NAM). Os botões **Load IR** e **Load NAM** da janela principal abrem as janelas
+  reais. `IrImportWindow.Preview` (captura de tela do WPF) não foi portado.
+- `EqPanel.cs` foi removido: o gráfico de EQ agora vem da aba Global EQ do Settings completo.
+- `DeviceProfilePanel.cs` e `SceneToolbar.cs` já estavam portados na 3b; foram só conferidos.
+- Abrir/Salvar arquivo: nenhuma janela desta etapa usa arquivos; o `FileDialogs.cs`
+  (`StorageProvider`) continua sendo o ponto de uso das outras janelas.
+- `AppPaths.cs` (compartilhado com o WPF): no Mac, dados ficam em
+  `~/Library/Application Support/GP200 Custom Editor` (Preferences, Backups, Evidence, Profiles).
+  No Windows nada mudou (`%LocalAppData%\GP200 Replica`). Se as preferências novas ainda não
+  existirem, o app copia as da pasta antiga `GP200 Replica` dos testes anteriores (a antiga **não**
+  é apagada nem alterada). Backups e Evidence antigos ficam lá; não foram movidos.
 
 ### Etapa 3 — Interface com Avalonia
 
