@@ -36,8 +36,22 @@
     <Content Include="Data\midi-control-list.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Data\r8brain-gp200.dll" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Data\r8brain-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Data\DryWetMIDI-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Data\clear-default-gp200-1.8.2.prst" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- macOS MIDI (CoreMIDI). Windows keeps the WinMM code path. MIT license. -->
+    <PackageReference Include="Melanchall.DryWetMidi" Version="8.0.3" />
+  </ItemGroup>
+  <!-- DryWetMIDI copies its native Windows DLLs beside the app. Windows never loads them
+       (it uses WinMM directly), and build-app.ps1 refuses DLLs beside the exe, so drop them.
+       Keep the macOS .dylib except in Windows builds. -->
+  <Target Name="DropUnusedDryWetMidiNative" BeforeTargets="AssignTargetPaths">
+    <ItemGroup>
+      <None Remove="@(None)" Condition="'%(Filename)%(Extension)'=='Melanchall_DryWetMidi_Native32.dll' Or '%(Filename)%(Extension)'=='Melanchall_DryWetMidi_Native64.dll'" />
+      <None Remove="@(None)" Condition="'%(Filename)%(Extension)'=='Melanchall_DryWetMidi_Native64.dylib' And $(RuntimeIdentifier.StartsWith('win'))" />
+    </ItemGroup>
+  </Target>
   <ItemGroup Condition="$(RuntimeIdentifier.StartsWith('osx'))">
     <Content Include="Converter\GP200ConversionWorker" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Data\libr8brain-gp200.dylib" CopyToOutputDirectory="PreserveNewest" />

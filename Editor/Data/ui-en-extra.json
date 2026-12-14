@@ -376,5 +376,10 @@
   "Código fuente e instrucciones: ": "Source code and instructions: ",
   "Herramientas": "Tools",
   "Arrastra verticalmente o usa la rueda; también puedes escribir el valor.": "Drag vertically or use the wheel; you can also type a value.",
-  "Renombrado y verificado en GP-200.": "Renamed and verified in GP-200."
+  "Renombrado y verificado en GP-200.": "Renamed and verified in GP-200.",
+  "La lista de puertos MIDI cambió. No se envió nada.": "The MIDI port list changed. Nothing was sent.",
+  "Abrir puerto MIDI: {0}": "Open MIDI port: {0}",
+  "Enviar mensaje: {0}": "Send message: {0}",
+  "Driver MIDI: error de recepción: {0}": "MIDI driver: receive error: {0}",
+  "Driver MIDI: error de envío: {0}": "MIDI driver: send error: {0}"
 }

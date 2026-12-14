@@ -28,12 +28,12 @@ There are no tests, no test project and no linter. CI (`.github/workflows/build.
 `Editor/Source` is one flat namespace, `Gp200.Replica`. The csproj compiles `Source/**/*.cs`, and each data file must be listed explicitly as `Content` in the csproj.
 
 - `Model/`: PRST preset codec (`PresetDocument`), protocol framing (`Protocol`, `Crc32`), catalogs, chain routing, MX42 models and codecs. This is pure logic with no UI.
-- `Transport/`: the device I/O stack. **`ReadOnlyMidi.cs` is the only file that calls the OS MIDI API** (P/Invoke to `winmm.dll`). `DeviceMidi` wraps it with audited writes and holds `DeviceMidi.OperationGate`. `DeviceSession` holds per-connection state such as MX42 capabilities and chunk size. `Mx42Integration` probes the Custom firmware and gates features through `Supports(Mx42Capability)`.
+- `Transport/`: the device I/O stack. `ReadOnlyMidi.cs` holds the exchange logic and calls the OS MIDI API only through `IMidiTransport` (`IMidiTransport.cs`): `WinMmMidiTransport` (P/Invoke to `winmm.dll`, Windows) or `CoreMidiTransport` (DryWetMIDI, macOS). `Tools/MidiProbe` is a read-only console probe that compiles the same transport files. `DeviceMidi` wraps it with audited writes and holds `DeviceMidi.OperationGate`. `DeviceSession` holds per-connection state such as MX42 capabilities and chunk size. `Mx42Integration` probes the Custom firmware and gates features through `Supports(Mx42Capability)`.
 - `Services/`: operations built on the transport, such as `LiveEditCoordinator`/`LiveEditing` for live edits, `BankService`/`Mx42PresetTransactions` for library saves, and the NAM, IR, SnapTone and drum services. `CompactDialogs.cs` and `ParallelChainRibbon.cs` contain WPF UI code even though they live here.
 - `UI/`: WPF built entirely in C# code; there is no XAML. `EditorWindow` is the main window.
 - `Infrastructure/`: `Program` (entry point, `[STAThread]`, WPF `Application`), `AppPaths` (user data under LocalApplicationData `GP200 Replica/`), and `UiText`.
 
-Call path: UI → LiveEditCoordinator/LiveEditing or BankService/Mx42PresetTransactions → DeviceSession/DeviceMidi → ReadOnlyMidi → WinMM.
+Call path: UI → LiveEditCoordinator/LiveEditing or BankService/Mx42PresetTransactions → DeviceSession/DeviceMidi → ReadOnlyMidi → IMidiTransport (WinMM on Windows, CoreMIDI on macOS).
 
 **Strings:** source text in the code is mostly Spanish and goes through `UiText.T("...")`. English comes from the built-in table plus `Data/ui-en-extra.json`, and Spanish from its own table plus `Data/ui-es-extra.json`. When you add user-visible text, wrap it in `UiText.T` and add the translations.
 

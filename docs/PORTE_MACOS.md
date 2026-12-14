@@ -221,6 +221,30 @@ O que será feito:
 - **Dependência externa nova:** é preciso fixar a versão do pacote e conferir a
   licença (DryWetMIDI usa MIT, que é compatível com GPL-3.0).
 
+### 3.1 Como a etapa 2 ficou
+
+- `Transport/IMidiTransport.cs`: a interface `IMidiTransport` (listar portas de entrada e
+  saída com número e nome, abrir um par entrada/saída) e `IMidiConnection` (enviar um SysEx
+  e esperar a confirmação do driver, fechar e devolver erros de limpeza). Os dados recebidos
+  chegam por callback. `MidiTransports.Current` escolhe a implementação:
+  `OperatingSystem.IsWindows()` → WinMM, `IsMacOS()` → CoreMIDI.
+- `Transport/WinMmMidiTransport.cs`: o código WinMM que estava em `ReadOnlyMidi.cs`,
+  **movido sem mudanças** (mesmas chamadas, mesma ordem, 32 buffers de 16384 bytes, 3 s para
+  o driver confirmar o envio, mesma limpeza e "quarentena").
+- `Transport/CoreMidiTransport.cs`: novo, com DryWetMIDI 8.0.3. Abre a porta pelo número e
+  confere o nome (se a lista mudou, recusa sem enviar nada). Entrega só SysEx completos
+  (`WaitForCompleteSysExEvent` + `SysExAssembler`, que junta pedaços). Espera até 3 s pelo
+  aviso de "enviado" da biblioteca.
+- `Transport/MidiFraming.cs`: `SysExAssembler`, a escolha de porta (`GP-200`) e
+  `CompletedMessages`, movidos de `ReadOnlyMidi.cs` sem mudança para o MidiProbe usar.
+- `ReadOnlyMidi.cs` ficou com toda a lógica de alto nível igual: `Gate`, `OperationGate`
+  (em `DeviceMidi`), pausas de 5 ms e 1000 ms entre quadros, timeouts, sem reenvio.
+- `Tools/MidiProbe` + `scripts/midiprobe.sh`: teste só de leitura (veja `docs/BUILD.md`).
+
+Diferença conhecida: no Mac, o "enviado" da biblioteca quer dizer "entregue ao CoreMIDI",
+não "saiu pelo cabo" como no WinMM. As pausas de 5 ms/1000 ms continuam valendo. Isso
+precisa ser observado nos testes de gravação, que ficam para depois.
+
 ### Etapa 3 — Interface com Avalonia
 
 **Objetivo:** refazer as janelas com [Avalonia](https://avaloniaui.net/), uma
@@ -327,6 +351,6 @@ O que será feito:
 | # | Etapa | Status |
 |---|---|---|
 | 1 | Nativo com clang (`GP200ConversionWorker` + `libr8brain-gp200.dylib` para osx-arm64) | concluída: compila e gera os 2 arquivos arm64 (`scripts/build-native-macos.sh`). Falta testar uma conversão real e confirmar que o `.csproj` copia os arquivos (só compila no Mac após a etapa 3) |
-| 2 | MIDI com DryWetMIDI (substituir WinMM em `ReadOnlyMidi.cs`) | pendente |
+| 2 | MIDI com DryWetMIDI (substituir WinMM em `ReadOnlyMidi.cs`) | código pronto (ver 3.1). Autoteste no Mac passou (SysEx de até 16 KB idênticos byte a byte por porta virtual CoreMIDI). A pedaleira aparece no Mac como `GP-200` e a regra de nome a reconhece. Leitura real com a pedaleira no Mac passou em 2026-12-13 (identidade, estado e preset atual montados sem erro, 6 a 12 ms por resposta). Falta: testar de novo no Windows com o aparelho; edição ao vivo e gravações só depois (etapa 3 e com backup) |
 | 3 | Interface com Avalonia (substituir WPF e `Microsoft.Win32`) | pendente |
 | 4 | Empacotar o `.app` (osx-arm64, assinatura, build e CI para Mac) | pendente |
